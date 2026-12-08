@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Content Security Policy (CSP) to mitigate XSS & unauthorized script execution -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://images.unsplash.com https://www.google.com https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; img-src 'self' data: https://images.unsplash.com; frame-src https://www.google.com https://www.youtube.com;">
+    <title>Better Beans Co. | Specialty Coffee Roastery • Ecoland, Davao City</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: {
+                            DEFAULT: '#FAF7F2',
+                            50: '#FFFFFF',
+                            100: '#FAF7F2',
+                            200: '#F2ECE1',
+                            300: '#E5DCCB',
+                            800: '#736B5E',
+                            900: '#3D3830'
+                        },
+                        khaki: {
+                            DEFAULT: '#C3B091',
+                            light: '#E2D7C5',
+                            dark: '#8E7C5F'
+                        },
+                        pastel: {
+                            brown: '#8C7365',
+                            lightbrown: '#A68C7B',
+                            sand: '#D9C8B4',
+                            sage: '#BAC7A7'
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['Playfair Display', 'Georgia', 'serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Alpine.js CDN -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body x-data="betterBeansApp()" x-init="initSecurity()" class="antialiased selection:bg-khaki-light selection:text-cream-900">
+
+    <!-- TOP ANNOUNCEMENT BANNER -->
+    <div class="bg-khaki-light/50 text-cream-900 text-xs py-2 text-center tracking-widest uppercase border-b border-khaki/20 font-medium">
+        Free Delivery across Davao City for orders over ₱500-1000 • Single-Origin 
+    </div>
+
+    <!-- MAIN NAVIGATION BAR -->
+    <header class="sticky top-0 z-50 bg-cream-100/95 backdrop-blur-md border-b border-cream-200">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <a href="#" class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-khaki/20 border border-khaki flex items-center justify-center text-pastel-brown font-serif text-lg font-bold">
+                    B
+                </div>
+                <div>
+                    <span class="font-serif text-xl tracking-wider text-cream-900 font-bold block">BETTER BEANS CO.</span>
+                </div>
+            </a>
+
+            <!-- CUSTOMER NAV LINKS -->
+            <nav x-show="userRole !== 'admin'" class="hidden md:flex items-center gap-8 text-xs font-semibold uppercase tracking-widest text-cream-800">
+                <a href="#home" class="hover:text-pastel-brown transition-colors">Home</a>
+                <a href="#beans" class="hover:text-pastel-brown transition-colors">Single Origins</a>
+                <a href="#menu" class="hover:text-pastel-brown transition-colors">Cafe Menu</a>
+                <a href="#about" class="hover:text-pastel-brown transition-colors">About Us</a>
+                <a href="#location" class="hover:text-pastel-brown transition-colors">Where to Find Us</a>
+            </nav>
+
+            <!-- ADMIN NAV LINKS (Only rendered when Admin token is verified) -->
+            <nav x-show="userRole === 'admin' && isAdminSessionValid()" class="hidden md:flex items-center gap-6 text-xs font-bold uppercase tracking-widest text-pastel-brown" x-cloak>
+                <button @click="setAdminTab('analytics')" :class="adminView === 'analytics' ? 'border-b-2 border-pastel-brown text-cream-900' : 'opacity-70'" class="py-1">Analytics</button>
+                <button @click="setAdminTab('orders')" :class="adminView === 'orders' ? 'border-b-2 border-pastel-brown text-cream-900' : 'opacity-70'" class="py-1">Orders Pipeline</button>
+                <button @click="setAdminTab('inventory')" :class="adminView === 'inventory' ? 'border-b-2 border-pastel-brown text-cream-900' : 'opacity-70'" class="py-1">Inventory & Prices</button>
+                <button @click="setAdminTab('customers')" :class="adminView === 'customers' ? 'border-b-2 border-pastel-brown text-cream-900' : 'opacity-70'" class="py-1">Customer Accounts</button>
+                <button @click="setAdminTab('audit')" :class="adminView === 'audit' ? 'border-b-2 border-pastel-brown text-cream-900' : 'opacity-70'" class="py-1">Security Audit Log</button>
+            </nav>
+
+            <!-- AUTH, SWITCH ACCOUNT & CART ACTIONS -->
+            <div class="flex items-center gap-4">
+                <button x-show="userRole !== 'admin'" @click="cartOpen = true" class="relative p-2 rounded-full hover:bg-cream-200 text-cream-900 transition-all">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                    <span x-show="cartCount > 0" x-text="cartCount" class="absolute -top-1 -right-1 bg-pastel-brown text-cream-50 text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center"></span>
+                </button>
+
+                <!-- Signed Out: Sign In / Create Account Trigger -->
+                <template x-if="!currentUser">
+                    <div class="flex items-center gap-2">
+                        <button @click="openAuthModal('customer', 'signin')" class="px-5 py-2 rounded-full border border-khaki text-cream-900 text-xs font-semibold uppercase tracking-wider hover:bg-khaki-light/40 transition-all">
+                            Sign In
+                        </button>
+                    </div>
+                </template>
+
+                <!-- Signed In: Account Pill + Switch Account Dropdown -->
+                <template x-if="currentUser">
+                    <div class="relative flex items-center gap-2">
+                        <button @click="accountMenuOpen = !accountMenuOpen" class="px-3.5 py-1.5 rounded-full bg-cream-200 border border-khaki/40 text-xs font-medium text-cream-900 flex items-center gap-2 hover:bg-khaki-light/40 transition-all">
+                            <span class="w-2 h-2 rounded-full" :class="userRole === 'admin' ? 'bg-amber-500' : 'bg-emerald-500'"></span>
+                            <span x-text="currentUser.name"></span>
+                            <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-khaki/30 font-bold" x-text="userRole"></span>
+                            <span x-show="userRole === 'customer'" class="text-[10px] text-cream-800">▾</span>
+                        </button>
+
+                        <!-- Switch Account Dropdown (Customer Accounts) -->
+                        <div x-show="accountMenuOpen && userRole === 'customer'" @click.away="accountMenuOpen = false" x-cloak class="absolute right-0 top-12 w-64 bg-cream-50 border border-khaki rounded-2xl shadow-xl p-4 space-y-3 z-50 text-left">
+                            <div class="pb-2 border-b border-cream-200">
+                                <span class="text-[10px] uppercase tracking-widest font-bold text-pastel-brown block">Active Account</span>
+                                <span class="font-bold text-xs text-cream-900 block" x-text="currentUser.name"></span>
+                                <span class="text-[11px] text-cream-800 block" x-text="currentUser.email"></span>
+                                <span x-show="currentUser.address" class="text-[10px] text-cream-800 block mt-0.5" x-text="'📍 ' + currentUser.address"></span>
+                            </div>
+
+                            <div x-show="savedAccounts.length > 0" class="space-y-1.5">
+                                <span class="text-[10px] uppercase tracking-widest font-bold text-cream-800 block">Switch Account</span>
+                                <template x-for="acc in savedAccounts" :key="acc.email">
+                                    <button @click="switchAccount(acc)" class="w-full text-left px-3 py-2 rounded-xl text-xs hover:bg-cream-200/70 flex items-center justify-between transition-all"
+                                        :class="acc.email === currentUser.email ? 'bg-cream-200 font-bold text-pastel-brown' : 'text-cream-900'">
+                                        <span class="truncate" x-text="acc.name"></span>
+                                        <span x-show="acc.email === currentUser.email" class="text-[10px] text-emerald-600 font-bold">Active</span>
+                                    </button>
+                                </template>
+                            </div>
+
+                            <div class="pt-2 border-t border-cream-200 flex flex-col gap-1.5">
+                                <button @click="accountMenuOpen = false; openAuthModal('customer', 'register')" class="w-full py-2 rounded-full bg-cream-200 hover:bg-khaki-light/50 text-cream-900 font-bold text-[11px] transition-all">
+                                    + Add / Create Account
+                                </button>
+                                <button @click="accountMenuOpen = false; logout()" class="w-full py-1.5 text-center text-xs text-red-600 hover:underline font-semibold">
+                                    Sign Out
+                                </button>
+                            </div>
+                        </div>
+
+                        <button x-show="userRole === 'admin'" @click="logout()" class="text-xs text-red-600 hover:underline font-medium">Logout</button>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </header>
+
+    <!-- CUSTOMER VIEW SITE CONTENT -->
+    <main x-show="userRole !== 'admin'">
+
+        <!-- HERO SECTION -->
+        <section id="home" class="relative min-h-[80vh] flex items-center justify-center py-24 px-6 text-center border-b border-cream-200 overflow-hidden">
+            
+            <!-- GIF Background Layer with Soft Dark Overlay -->
+            <div class="absolute inset-0 bg-cover bg-center z-0" 
+                 style="background-image: linear-gradient(rgba(28, 25, 23, 0.65), rgba(28, 25, 23, 0.65)), url('coffee_barista.gif');">
+            </div>
+
+            <!-- Content Container -->
+            <div class="relative z-10 max-w-4xl mx-auto space-y-6">
+                <span class="text-xs font-semibold tracking-widest uppercase text-cream-100 bg-cream-50/20 backdrop-blur-sm px-4 py-1.5 rounded-full inline-block border border-cream-100/30">
+                    Micro-Lot Speciality Roastery
+                </span>
+                <h1 class="text-5xl md:text-7xl font-serif text-cream-50 font-normal leading-tight">
+                    Mindanao’s Highest Peak, <br><span class="italic text-cream-200">Crafted for Quiet Rituals</span>
+                </h1>
+                <p class="text-cream-100/90 text-base md:text-lg max-w-2xl mx-auto font-light leading-relaxed">
+                    Sourced directly from indigenous smallholder coffee farmers on Mt. Apo and Mt. Kitanglad. Slow-roasted in Ecoland, Davao City.
+                </p>
+                <div class="pt-4 flex flex-wrap justify-center gap-4">
+                    <a href="#beans" class="px-8 py-3.5 rounded-full bg-pastel-brown text-cream-50 font-medium text-sm hover:bg-pastel-brown/90 transition-all shadow-md">
+                        Shop Single Origins
+                    </a>
+                    <a href="#menu" class="px-8 py-3.5 rounded-full bg-cream-50/90 backdrop-blur-sm border border-khaki text-cream-900 font-medium text-sm hover:bg-cream-100 transition-all">
+                        View Cafe Beverage Menu
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- SINGLE ORIGIN BEANS SECTION -->
+        <section id="beans" class="py-20 px-6 max-w-7xl mx-auto space-y-12">
+            <div class="text-center space-y-3">
+                <span class="text-xs font-bold uppercase tracking-widest text-pastel-brown">Whole Bean Collection</span>
+                <h2 class="text-4xl font-serif text-cream-900">Mindanao Single-Origin Harvests</h2>
+                <p class="text-cream-800 text-sm max-w-xl mx-auto">Roasted weekly in small batches at our Ecoland Branch.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <template x-for="bean in products.beans" :key="bean.id">
+                    <div class="bg-cream-50 border border-cream-200 rounded-2xl p-6 flex flex-col justify-between hover:shadow-lg transition-all group overflow-hidden">
+                        <div class="space-y-4">
+                            <div class="h-56 rounded-xl bg-cream-200 overflow-hidden relative border border-khaki/20">
+                                <img :src="bean.img" :alt="bean.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+                                <span class="absolute top-3 right-3 px-3 py-1 rounded-full bg-cream-50/95 backdrop-blur-md text-[10px] uppercase font-bold tracking-wider text-pastel-brown border border-khaki/30" x-text="bean.origin"></span>
+                            </div>
+                            <h3 class="text-2xl font-serif text-cream-900" x-text="bean.name"></h3>
+                            <p class="text-xs text-cream-800 leading-relaxed" x-text="bean.description"></p>
+                            <div class="flex flex-wrap gap-1.5">
+                                <template x-for="note in bean.notes">
+                                    <span class="text-[10px] px-2.5 py-0.5 rounded-full bg-cream-200 text-cream-900 font-medium" x-text="note"></span>
+                                </template>
+                            </div>
+                        </div>
+                        <div class="pt-6 mt-6 border-t border-cream-200 flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] text-cream-800 block uppercase font-semibold">250g Bag</span>
+                                <span class="text-xl font-serif font-semibold text-pastel-brown" x-text="'₱' + Number(bean.price).toLocaleString()"></span>
+                            </div>
+                            <button @click="addToCart(bean)" :disabled="!bean.inStock" :class="bean.inStock ? 'bg-khaki-light/50 hover:bg-pastel-brown hover:text-cream-50 text-cream-900' : 'bg-gray-200 text-gray-400 cursor-not-allowed'" class="px-5 py-2.5 rounded-full font-semibold text-xs tracking-wider uppercase transition-all" x-text="bean.inStock ? 'Add to Cart' : 'Out of Stock'">
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </section>
+
+        <!-- CAFE MENU SECTION -->
+        <section id="menu" class="py-20 px-6 bg-cream-200/50 border-t border-b border-cream-200">
+            <div class="max-w-7xl mx-auto space-y-12">
+                <div class="text-center space-y-3">
+                    <span class="text-xs font-bold uppercase tracking-widest text-pastel-brown">Barista Bar</span>
+                    <h2 class="text-4xl font-serif text-cream-900">Handcrafted Beverages</h2>
+                    <p class="text-cream-800 text-sm">Prepared fresh at our cafe with local dairy and organic palm sugar.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <template x-for="drink in products.drinks" :key="drink.id">
+                        <div class="bg-cream-50 border border-cream-200 rounded-2xl p-6 flex flex-col justify-between hover:shadow-md transition-all group overflow-hidden">
+                            <div class="space-y-4">
+                                <div class="h-48 rounded-xl bg-cream-200 overflow-hidden relative border border-khaki/20">
+                                    <img :src="drink.img" :alt="drink.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+                                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-cream-50/95 backdrop-blur-md text-[9px] uppercase font-bold tracking-wider text-khaki-dark border border-khaki/30" x-text="drink.category"></span>
+                                </div>
+                                <div class="flex justify-between items-start">
+                                    <h3 class="text-xl font-serif text-cream-900 font-medium" x-text="drink.name"></h3>
+                                    <span class="text-lg font-serif font-semibold text-pastel-brown" x-text="'₱' + Number(drink.price).toLocaleString()"></span>
+                                </div>
+                                <p class="text-xs text-cream-800 leading-relaxed" x-text="drink.description"></p>
+                            </div>
+                            <div class="pt-6 mt-6 border-t border-cream-200 flex items-center justify-between">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-khaki-dark" x-text="drink.category"></span>
+                                <button @click="addToCart(drink)" :disabled="!drink.inStock" :class="drink.inStock ? 'bg-cream-200 hover:bg-pastel-brown hover:text-cream-50 text-cream-900' : 'bg-gray-200 text-gray-400 cursor-not-allowed'" class="px-4 py-2 rounded-full font-semibold text-xs transition-all" x-text="drink.inStock ? 'Order Drink' : 'Unavailable'">
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABOUT US SECTION -->
+        <section id="about" class="py-24 px-6 max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+            <div class="space-y-6">
+                <span class="text-xs font-bold uppercase tracking-widest text-pastel-brown">Our Sanctuary</span>
+                <h2 class="text-4xl font-serif text-cream-900 leading-tight">Rooted in Sustainable Mindanao Sourcing</h2>
+                <p class="text-cream-800 text-sm leading-relaxed">
+                    Better Beans Co. began in Ecoland, Davao City with a commitment to elevate Philippine coffee. We partner directly with smallholder farmers around Mt. Apo, ensuring ethical compensation and highlighting the rich micro-climates of southern Mindanao.
+                </p>
+                <div class="grid grid-cols-2 gap-4 pt-2">
+                    <div class="p-4 bg-cream-200/50 rounded-xl border border-khaki/20">
+                        <span class="block text-2xl font-serif text-pastel-brown font-bold">100%</span>
+                        <span class="text-xs text-cream-800">Mindanao Single Origin</span>
+                    </div>
+                    <div class="p-4 bg-cream-200/50 rounded-xl border border-khaki/20">
+                        <span class="block text-2xl font-serif text-pastel-brown font-bold">Ecoland</span>
+                        <span class="text-xs text-cream-800">Micro-Roastery Base</span>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-khaki-light/30 rounded-3xl p-8 border border-khaki/30 text-center space-y-4">
+                <span class="text-6xl">🌱</span>
+                <h3 class="text-2xl font-serif text-cream-900">Peaceful Coffee Rituals</h3>
+                <p class="text-xs text-cream-800 italic leading-relaxed">
+                    "Every cup supports sustainable farming communities in Davao del Sur and Bukidnon."
+                </p>
+            </div>
+        </section>
+
+        <!-- WHERE TO FIND US SECTION -->
+        <section id="location" class="py-20 px-6 bg-cream-200/60 border-t border-b border-cream-200">
+            <div class="max-w-7xl mx-auto space-y-12">
+                <div class="text-center space-y-3">
+                    <span class="text-xs font-bold uppercase tracking-widest text-pastel-brown">Visit Our Roastery</span>
+                    <h2 class="text-4xl font-serif text-cream-900">Where to Find Us</h2>
+                    <p class="text-cream-800 text-sm max-w-xl mx-auto">Located in the heart of Ecoland, Davao City. Drop by for fresh pour-overs or whole bean pick-ups.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+                    <!-- Location Info Card -->
+                    <div class="lg:col-span-5 bg-cream-50 border border-cream-200 rounded-3xl p-8 flex flex-col justify-between space-y-6 shadow-sm">
+                        <div class="space-y-6">
+                            <div class="space-y-2">
+                                <span class="text-[10px] font-bold uppercase tracking-widest text-pastel-brown">Address</span>
+                                <h3 class="text-2xl font-serif text-cream-900">Better Beans Co.</h3>
+                                <p class="text-xs text-cream-800 leading-relaxed">
+                                   32 Kabacan st, Ecoland <br>
+                                    8000 Davao del Sur, Philippines
+                                </p>
+                            </div>
+
+                            <div class="space-y-2 pt-4 border-t border-cream-200">
+                                <span class="text-[10px] font-bold uppercase tracking-widest text-pastel-brown">Cafe Hours</span>
+                                <p class="text-xs text-cream-900 font-semibold">Monday – Sunday</p>
+                                <p class="text-xs text-cream-800">10:30 AM – 07:30 PM</p>
+                            </div>
+
+                            <div class="space-y-2 pt-4 border-t border-cream-200">
+                                <span class="text-[10px] font-bold uppercase tracking-widest text-pastel-brown">Direct Contact & Pickup</span>
+                                <p class="text-xs text-cream-800">Phone: +63 917 888 2326</p>
+                                <p class="text-xs text-cream-800">Email: ecoland@betterbeansco.ph</p>
+                            </div>
+                        </div>
+
+                        <a href="https://share.google/oTEXcE1v93mqDglzh" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 rounded-full bg-pastel-brown text-cream-50 font-bold text-xs uppercase tracking-wider text-center hover:bg-pastel-brown/90 transition-all flex items-center justify-center gap-2 shadow-sm">
+                            <span>📍</span> Open Google Maps Location
+                        </a>
+                    </div>
+
+                    <!-- Map & Location Visual Picture Container -->
+                    <div class="lg:col-span-7 bg-cream-50 border border-cream-200 rounded-3xl p-4 flex flex-col space-y-4 shadow-sm overflow-hidden">
+                        <div class="relative w-full h-72 md:h-80 rounded-2xl overflow-hidden bg-cream-200 border border-khaki/20">
+                            <iframe 
+                                title="Better Beans Co. Ecoland Location Map"
+                                class="w-full h-full border-0"
+                                loading="lazy"
+                                allowfullscreen
+                                referrerpolicy="strict-origin-when-cross-origin"
+                                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3959.665!2d125.6010!3d7.0485!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x32f97360a6e201bd%3A0x7c8a405ab6c543e5!2sBetter%20Beans%20Co.%20(Kabacan%20Branch)!5e0!3m2!1sen!2sph!4v1700000000000">
+                            </iframe>
+                            <div class="absolute bottom-3 left-3 bg-cream-50/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-khaki/30 text-[10px] font-bold text-cream-900 shadow-sm">
+                                📍 Ecoland Roastery Pin
+                            </div>
+                        </div>
+
+                        <div class="relative w-full h-44 rounded-2xl overflow-hidden bg-khaki-light/30 border border-khaki/20 flex items-center justify-between p-6">
+                            <div class="space-y-1 relative z-10 max-w-xs">
+                                <span class="text-[10px] font-bold uppercase tracking-widest text-pastel-brown">Ecoland Storefront</span>
+                                <h4 class="font-serif text-lg text-cream-900 font-bold">Better Beans Co. Cafe</h4>
+                                <p class="text-[11px] text-cream-800">32 Kabacan st, Ecoland Streetfront Entrance</p>
+                            </div>
+                            <div class="w-24 h-24 rounded-xl bg-cream-200 border border-khaki/40 flex flex-col items-center justify-center text-center p-2 relative z-10 shadow-inner">
+                                <span class="text-3xl">☕</span>
+                                <span class="text-[9px] font-bold text-pastel-brown uppercase pt-1">Roastery</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- PROTECTED ADMIN MANAGEMENT SUITE (RBAC + Session Token Required) -->
+    <section x-show="userRole === 'admin' && isAdminSessionValid()" class="py-12 px-6 max-w-7xl mx-auto space-y-10" x-cloak>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-khaki/30">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-pastel-brown">🔒 Protected Admin Suite (RBAC & SHA-256 Verified)</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button @click="setAdminTab('analytics')" :class="adminView === 'analytics' ? 'bg-pastel-brown text-cream-50' : 'bg-cream-200 text-cream-900'" class="px-4 py-2 rounded-full text-xs font-bold transition-all">Overview Metrics</button>
+                <button @click="setAdminTab('orders')" :class="adminView === 'orders' ? 'bg-pastel-brown text-cream-50' : 'bg-cream-200 text-cream-900'" class="px-4 py-2 rounded-full text-xs font-bold transition-all">Live Orders</button>
+                <button @click="setAdminTab('inventory')" :class="adminView === 'inventory' ? 'bg-pastel-brown text-cream-50' : 'bg-cream-200 text-cream-900'" class="px-4 py-2 rounded-full text-xs font-bold transition-all">Products & Stock</button>
+                <button @click="setAdminTab('customers')" :class="adminView === 'customers' ? 'bg-pastel-brown text-cream-50' : 'bg-cream-200 text-cream-900'" class="px-4 py-2 rounded-full text-xs font-bold transition-all">Customer Accounts</button>
+                <button @click="setAdminTab('audit')" :class="adminView === 'audit' ? 'bg-pastel-brown text-cream-50' : 'bg-cream-200 text-cream-900'" class="px-4 py-2 rounded-full text-xs font-bold transition-all">Security Audit Log (<span x-text="securityLogs.length"></span>)</button>
+            </div>
+        </div>
+
+        <!-- 1. ANALYTICS METRICS TAB -->
+        <div x-show="adminView === 'analytics'" class="space-y-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+                <div class="p-6 bg-cream-50 border border-cream-200 rounded-2xl shadow-sm space-y-2">
+                    <span class="text-[10px] uppercase font-bold text-cream-800 tracking-wider">Gross Revenue</span>
+                    <span class="text-3xl font-serif font-bold text-pastel-brown" x-text="'₱' + totalRevenue.toLocaleString()"></span>
+                    <span class="text-[10px] text-emerald-600 font-semibold block">+24% vs. yesterday</span>
+                </div>
+                <div class="p-6 bg-cream-50 border border-cream-200 rounded-2xl shadow-sm space-y-2">
+                    <span class="text-[10px] uppercase font-bold text-cream-800 tracking-wider">Total Active Orders</span>
+                    <span class="text-3xl font-serif font-bold text-cream-900" x-text="orders.length"></span>
+                    <span class="text-[10px] text-amber-600 font-semibold block">Requires barista prep</span>
+                </div>
+                <div class="p-6 bg-cream-50 border border-cream-200 rounded-2xl shadow-sm space-y-2">
+                    <span class="text-[10px] uppercase font-bold text-cream-800 tracking-wider">Security Audit Events</span>
+                    <span class="text-3xl font-serif font-bold text-cream-900" x-text="securityLogs.length"></span>
+                    <span class="text-[10px] text-emerald-600 font-semibold block">Non-repudiation active</span>
+                </div>
+                <div class="p-6 bg-cream-50 border border-cream-200 rounded-2xl shadow-sm space-y-2">
+                    <span class="text-[10px] uppercase font-bold text-cream-800 tracking-wider">System Security</span>
+                    <span class="text-3xl font-serif font-bold text-emerald-700">AAAA</span>
+                    <span class="text-[10px] text-emerald-600 block">2FA + BotGuard Active</span>
+                </div>
+            </div>
+
+            <div class="bg-cream-50 border border-cream-200 rounded-2xl p-6 space-y-4">
+                <h3 class="font-serif text-xl text-cream-900">Daily Sales Distribution</h3>
+                <div class="h-4 bg-cream-200 rounded-full overflow-hidden flex">
+                    <div class="bg-pastel-brown h-full w-[65%]" title="Single Origins"></div>
+                    <div class="bg-khaki h-full w-[25%]" title="Cafe Drinks"></div>
+                    <div class="bg-pastel-sand h-full w-[10%]" title="Merchandise"></div>
+                </div>
+                <div class="flex justify-between text-xs text-cream-800 pt-2 font-medium">
+                    <span>• Single Origins (65%)</span>
+                    <span>• Cafe Beverages (25%)</span>
+                    <span>• Merch & Beans Accessories (10%)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. LIVE ORDERS PIPELINE TAB -->
+        <div x-show="adminView === 'orders'" class="space-y-6" x-cloak>
+            <div class="flex justify-between items-center">
+                <h3 class="text-2xl font-serif text-cream-900">Live Customer Order Queue</h3>
+                <span class="text-xs bg-khaki-light/50 px-3 py-1 rounded-full text-cream-900 font-bold">Real-Time Sync Active</span>
+            </div>
+
+            <div class="bg-cream-50 border border-cream-200 rounded-2xl overflow-hidden shadow-sm">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-cream-200/50 border-b border-cream-200 text-[10px] uppercase tracking-widest text-pastel-brown font-bold">
+                            <th class="p-4">Order Ref</th>
+                            <th class="p-4">Customer Name</th>
+                            <th class="p-4">Item Breakdown</th>
+                            <th class="p-4">Amount</th>
+                            <th class="p-4">Status</th>
+                            <th class="p-4 text-right">Update Order State</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-cream-200 text-xs">
+                        <template x-for="order in orders" :key="order.id">
+                            <tr class="hover:bg-cream-100">
+                                <td class="p-4 font-mono font-bold text-pastel-brown" x-text="order.id"></td>
+                                <td class="p-4 font-semibold text-cream-900" x-text="order.customer"></td>
+                                <td class="p-4 text-cream-800" x-text="order.summary"></td>
+                                <td class="p-4 font-serif font-bold text-cream-900" x-text="'₱' + Number(order.total).toLocaleString()"></td>
+                                <td class="p-4">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase"
+                                        :class="{
+                                            'bg-amber-100 text-amber-800 border border-amber-300': order.status === 'Pending',
+                                            'bg-blue-100 text-blue-800 border border-blue-300': order.status === 'Preparing',
+                                            'bg-emerald-100 text-emerald-800 border border-emerald-300': order.status === 'Completed'
+                                        }" x-text="order.status"></span>
+                                </td>
+                                <td class="p-4 text-right">
+                                    <select @change="updateOrderStatus(order.id, $event.target.value)" class="bg-cream-50 border border-khaki rounded-lg px-2.5 py-1 text-xs text-cream-900 font-medium">
+                                        <option value="Pending" :selected="order.status === 'Pending'">Pending</option>
+                                        <option value="Preparing" :selected="order.status === 'Preparing'">Preparing</option>
+                                        <option value="Completed" :selected="order.status === 'Completed'">Completed</option>
+                                    </select>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3. INVENTORY & PRICING TAB -->
+        <div x-show="adminView === 'inventory'" class="space-y-6" x-cloak>
+            <div class="flex justify-between items-center">
+                <h3 class="text-2xl font-serif text-cream-900">Inventory & Price Adjustments</h3>
+                <button @click="showAddModal = true" class="px-4 py-2 rounded-full bg-pastel-brown text-cream-50 text-xs font-bold uppercase tracking-wider hover:bg-pastel-brown/90 transition-all">
+                    + Add Product
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <template x-for="item in [...products.beans, ...products.drinks]" :key="item.id">
+                    <div class="bg-cream-50 border border-cream-200 rounded-2xl p-5 space-y-3 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 class="font-serif text-cream-900 font-bold text-lg" x-text="item.name"></h4>
+                                <span class="text-[10px] uppercase tracking-wider font-bold text-khaki-dark" x-text="item.origin || item.category"></span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button @click="toggleStock(item.id)" class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border"
+                                    :class="item.inStock ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-red-100 text-red-800 border-red-300'"
+                                    x-text="item.inStock ? 'In Stock' : 'Out of Stock'">
+                                </button>
+                                <button @click="deleteProduct(item.id)" class="text-red-500 hover:text-red-700 text-xs px-2 py-1 font-bold">✕</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 pt-2">
+                            <label class="text-xs text-cream-800 font-semibold">Price (₱):</label>
+                            <input type="number" min="1" max="50000" x-model.number="item.price" @input="saveToStorage()" class="w-24 px-3 py-1 rounded-lg border border-cream-200 bg-cream-100 text-xs font-bold text-cream-900">
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- 4. CUSTOMER DIRECTORY TAB -->
+        <div x-show="adminView === 'customers'" class="space-y-6" x-cloak>
+            <h3 class="text-2xl font-serif text-cream-900">Registered Customer Accounts</h3>
+            <div class="bg-cream-50 border border-cream-200 rounded-2xl overflow-hidden shadow-sm p-6">
+                <div class="space-y-4">
+                    <template x-for="cust in customers" :key="cust.email">
+                        <div class="flex justify-between items-center p-4 bg-cream-100 rounded-xl border border-cream-200">
+                            <div>
+                                <span class="font-bold text-cream-900 block text-sm" x-text="cust.name"></span>
+                                <span class="text-xs text-cream-800" x-text="cust.address + ' • ' + cust.tier"></span>
+                            </div>
+                            <span class="text-xs font-serif text-pastel-brown font-bold" x-text="cust.orderCount + ' Total Orders'"></span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. SECURITY AUDIT LOG TAB (Auditing & Non-Repudiation) -->
+        <div x-show="adminView === 'audit'" class="space-y-6" x-cloak>
+            <div class="flex justify-between items-center">
+                <div>
+                    <h3 class="text-2xl font-serif text-cream-900">Security Audit Trail (Auditing & Action)</h3>
+                    <p class="text-xs text-cream-800">Tracks login attempts, bot blocks, privilege violations, and SHA-256 order signatures.</p>
+                </div>
+            </div>
+            <div class="bg-cream-50 border border-cream-200 rounded-2xl overflow-hidden shadow-sm">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-cream-200/50 border-b border-cream-200 text-[10px] uppercase tracking-widest text-pastel-brown font-bold">
+                            <th class="p-4">Timestamp</th>
+                            <th class="p-4">Event Description</th>
+                            <th class="p-4">Actor / Source</th>
+                            <th class="p-4 text-right">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-cream-200 text-xs">
+                        <template x-for="log in securityLogs" :key="log.id">
+                            <tr class="hover:bg-cream-100">
+                                <td class="p-4 font-mono text-cream-800" x-text="log.time"></td>
+                                <td class="p-4 font-semibold text-cream-900" x-text="log.event"></td>
+                                <td class="p-4 text-cream-800" x-text="log.actor"></td>
+                                <td class="p-4 text-right">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase"
+                                        :class="log.status === 'BLOCKED' ? 'bg-red-100 text-red-800 border border-red-300' : 'bg-emerald-100 text-emerald-800 border border-emerald-300'"
+                                        x-text="log.status"></span>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER (Discreet Secret Admin Gateway on Copyright Double-Click) -->
+    <footer class="bg-cream-200 border-t border-cream-300 py-16 px-6 text-cream-900 text-xs mt-20">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-10">
+            <div class="space-y-3">
+                <span class="font-serif text-lg font-bold tracking-wider block">BETTER BEANS CO.</span>
+                <p class="text-cream-800 leading-relaxed">Artisanal specialty micro-roastery based in Ecoland, Davao City. Dedicated to sustainable sourcing from Mt. Apo smallholder coffee farmers.</p>
+            </div>
+            <div class="space-y-2">
+                <h4 class="font-serif font-bold text-sm text-cream-900">Location</h4>
+                <p class="text-cream-800">32 Kabacan st, Ecoland</p>
+                <p class="text-cream-800">Davao City, 8000 Philippines</p>
+                <p class="text-pastel-brown font-bold pt-1">Open Weekdays: 10:30 AM – 07:30 PM</p>
+            </div>
+            <div class="space-y-2">
+                <h4 class="font-serif font-bold text-sm text-cream-900">Contact & Orders</h4>
+                <p class="text-cream-800">ecoland@betterbeansco.ph</p>
+                <p class="text-cream-800">+63 917 888 2326</p>
+            </div>
+        </div>
+        <div class="max-w-7xl mx-auto pt-10 mt-10 border-t border-cream-300/50 text-center text-cream-800">
+            <span @dblclick="openAuthModal('admin')" class="select-none cursor-default">&copy; 2026 Better Beans Co.</span> Ecoland Davao City. Academic Project Presentation.
+        </div>
+    </footer>
+
+    <!-- SEPARATE LOGIN 1: CUSTOMER ACCOUNT MODAL (Sign In + Create Account + Quick Switch) -->
+    <div x-show="authModalOpen && authTargetRole === 'customer'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-6">
+        <div @click="authModalOpen = false" class="absolute inset-0 bg-cream-900/40 backdrop-blur-sm"></div>
+        <div class="relative bg-cream-50 border border-khaki rounded-3xl p-8 max-w-sm w-full shadow-2xl space-y-5 z-10 text-center">
+            <div class="space-y-1">
+                <span class="text-xs uppercase tracking-widest font-bold text-pastel-brown">Customer Account</span>
+                <h3 class="font-serif text-2xl text-cream-900" x-text="customerAuthMode === 'register' ? 'Create Account' : 'Welcome Back'"></h3>
+                <p class="text-[11px] text-cream-800" x-text="customerAuthMode === 'register' ? 'Save your profile for faster Davao orders & account switching.' : 'Sign in to access your saved customer profile.'"></p>
+            </div>
+
+            <!-- Sign In / Create Account Mode Switcher -->
+            <div class="grid grid-cols-2 bg-cream-200/80 p-1 rounded-full text-xs font-bold">
+                <button type="button" @click="customerAuthMode = 'signin'; authError = ''"
+                    :class="customerAuthMode === 'signin' ? 'bg-pastel-brown text-cream-50 shadow-sm' : 'text-cream-800'"
+                    class="py-1.5 rounded-full transition-all">Sign In</button>
+                <button type="button" @click="customerAuthMode = 'register'; authError = ''"
+                    :class="customerAuthMode === 'register' ? 'bg-pastel-brown text-cream-50 shadow-sm' : 'text-cream-800'"
+                    class="py-1.5 rounded-full transition-all">Create Account</button>
+            </div>
+
+            <p x-show="authError" x-text="authError" class="text-xs text-red-700 bg-red-100 border border-red-300 rounded-xl p-2.5 font-semibold"></p>
+
+            <form @submit.prevent="confirmCustomerLogin()" class="space-y-3 text-left">
+                <!-- Honeypot Trap (Hidden from humans) -->
+                <input type="text" x-model="honeypotInput" tabindex="-1" autocomplete="off" class="hidden">
+
+                <!-- Full Name (Create Account) -->
+                <div x-show="customerAuthMode === 'register'">
+                    <input type="text" x-model="loginInput.fullName" placeholder="Full Name (e.g. Maria Santos)" :required="customerAuthMode === 'register'" maxlength="60" class="w-full px-4 py-3 rounded-xl border border-cream-200 bg-cream-100 text-xs font-medium focus:outline-none focus:border-khaki">
+                </div>
+
+                <!-- Email / Username -->
+                <input type="text" x-model="loginInput.username" :placeholder="customerAuthMode === 'register' ? 'Email Address' : 'Email or Name'" required maxlength="60" class="w-full px-4 py-3 rounded-xl border border-cream-200 bg-cream-100 text-xs font-medium focus:outline-none focus:border-khaki">
+
+                <!-- Davao Delivery Address (Create Account) -->
+                <div x-show="customerAuthMode === 'register'">
+                    <input type="text" x-model="loginInput.address" placeholder="Davao Delivery Address (e.g. Ecoland, Davao City)" maxlength="100" class="w-full px-4 py-3 rounded-xl border border-cream-200 bg-cream-100 text-xs font-medium focus:outline-none focus:border-khaki">
+                </div>
+
+                <!-- Password -->
+                <input type="password" x-model="loginInput.password" placeholder="Password (min. 6 chars)" required minlength="6" class="w-full px-4 py-3 rounded-xl border border-cream-200 bg-cream-100 text-xs font-medium focus:outline-none focus:border-khaki">
+
+                <!-- Loading Spinner Human Verification Widget -->
+                <div @click="triggerHumanVerification()" class="bg-cream-200/70 border border-khaki/50 rounded-xl p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-cream-200 transition-all">
+                    <div class="flex items-center gap-3">
+                        <div x-show="botCheckStatus === 'idle'" class="w-6 h-6 rounded-md border-2 border-pastel-brown bg-cream-50"></div>
+                        <div x-show="botCheckStatus === 'verifying'" class="w-6 h-6 rounded-full border-2 border-pastel-brown border-t-transparent animate-spin"></div>
+                        <div x-show="botCheckStatus === 'verified'" class="w-6 h-6 rounded-md bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">✓</div>
+
+                        <span class="text-xs font-semibold text-cream-900"
+                              x-text="botCheckStatus === 'verifying' ? 'Verifying you are human...' : (botCheckStatus === 'verified' ? 'Verified Human' : 'I am not a robot')">
+                        </span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[9px] uppercase font-bold text-pastel-brown tracking-wider block">🛡️ BotGuard</span>
+                        <span class="text-[8px] text-cream-800 block">Privacy • Terms</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-full bg-pastel-brown text-cream-50 font-bold text-xs uppercase tracking-wider hover:bg-pastel-brown/90 transition-all shadow-md"
+                    x-text="customerAuthMode === 'register' ? 'Create & Save Account' : 'Sign In Now'">
+                </button>
+            </form>
+
+            <!-- Quick One-Click Switch for Saved Accounts on This Device -->
+            <div x-show="savedAccounts.length > 0 && customerAuthMode === 'signin'" class="pt-3 border-t border-cream-200 text-left space-y-1.5">
+                <span class="text-[10px] uppercase tracking-widest font-bold text-cream-800 block">Saved Accounts on This Device</span>
+                <div class="flex flex-wrap gap-1.5">
+                    <template x-for="acc in savedAccounts" :key="acc.email">
+                        <button type="button" @click="switchAccount(acc)" class="px-3 py-1 rounded-full bg-cream-200 hover:bg-khaki-light text-[11px] font-semibold text-cream-900 transition-all" x-text="acc.name"></button>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEPARATE LOGIN 2: HIDDEN STAFF / ADMIN CONSOLE GATEWAY MODAL -->
+    <div x-show="authModalOpen && authTargetRole === 'admin'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-6">
+        <div @click="authModalOpen = false" class="absolute inset-0 bg-cream-900/60 backdrop-blur-sm"></div>
+        <div class="relative bg-cream-50 border-2 border-pastel-brown rounded-3xl p-8 max-w-sm w-full shadow-2xl space-y-5 z-10 text-center">
+            <div class="space-y-1">
+                <span class="text-[10px] uppercase tracking-widest font-bold text-pastel-brown">🔒 Restricted Administrative Gateway</span>
+                <h3 class="font-serif text-2xl text-cream-900">Staff Console Login</h3>
+                <p class="text-[11px] text-cream-800">Protected by SHA-256 Hashing, 2FA PIN & BotGuard.</p>
+            </div>
+
+            <p x-show="authError" x-text="authError" class="text-xs text-red-700 bg-red-100 border border-red-300 rounded-xl p-2.5 font-semibold"></p>
+
+            <form @submit.prevent="confirmAdminLogin()" class="space-y-3.5 text-left">
+                <!-- Honeypot Trap -->
+                <input type="text" x-model="honeypotInput" tabindex="-1" autocomplete="off" class="hidden">
+
+                <input type="text" x-model="loginInput.username" placeholder="Staff Username" required autocomplete="off" class="w-full px-4 py-3 rounded-xl border border-cream-200 bg-cream-100 text-xs font-medium focus:outline-none focus:border-khaki">
+                <input type="password" x-model="loginInput.password" placeholder="Security Passphrase" required autocomplete="new-password" class="w-full px-4 py-3 rounded-xl border border-cream-200 bg-cream-100 text-xs font-medium focus:outline-none focus:border-khaki">
+                <input type="password" x-model="loginInput.pin" placeholder="6-Digit 2FA Security PIN" required maxlength="6" pattern="[0-9]{6}" class="w-full px-4 py-3 rounded-xl border border-cream-200 bg-cream-100 text-xs font-medium focus:outline-none focus:border-khaki">
+
+                <!-- Loading Spinner Human Verification Widget -->
+                <div @click="triggerHumanVerification()" class="bg-cream-200/70 border border-khaki/50 rounded-xl p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-cream-200 transition-all">
+                    <div class="flex items-center gap-3">
+                        <div x-show="botCheckStatus === 'idle'" class="w-6 h-6 rounded-md border-2 border-pastel-brown bg-cream-50"></div>
+                        <div x-show="botCheckStatus === 'verifying'" class="w-6 h-6 rounded-full border-2 border-pastel-brown border-t-transparent animate-spin"></div>
+                        <div x-show="botCheckStatus === 'verified'" class="w-6 h-6 rounded-md bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">✓</div>
+
+                        <span class="text-xs font-semibold text-cream-900"
+                              x-text="botCheckStatus === 'verifying' ? 'Verifying you are human...' : (botCheckStatus === 'verified' ? 'Verified Human' : 'I am not a robot')">
+                        </span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[9px] uppercase font-bold text-pastel-brown tracking-wider block">🛡️ BotGuard</span>
+                        <span class="text-[8px] text-cream-800 block">Privacy • Terms</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-full bg-pastel-brown text-cream-50 font-bold text-xs uppercase tracking-wider hover:bg-pastel-brown/90 transition-all shadow-md">
+                    Authenticate & Enter Console
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ADD PRODUCT MODAL (Admin Only) -->
+    <div x-show="showAddModal && userRole === 'admin' && isAdminSessionValid()" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-6">
+        <div @click="showAddModal = false" class="absolute inset-0 bg-cream-900/40 backdrop-blur-sm"></div>
+        <div class="relative bg-cream-50 border border-khaki rounded-3xl p-8 max-w-md w-full shadow-2xl space-y-6 z-10">
+            <h3 class="font-serif text-2xl text-cream-900 text-center">Add New Product</h3>
+            <form @submit.prevent="addNewProduct()" class="space-y-4 text-left">
+                <div>
+                    <label class="text-xs text-cream-800 font-semibold block mb-1">Product Type</label>
+                    <select x-model="newProduct.type" class="w-full px-4 py-2 rounded-xl border border-cream-200 bg-cream-100 text-xs font-medium">
+                        <option value="beans">Single Origin Beans</option>
+                        <option value="drinks">Cafe Beverage</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-cream-800 font-semibold block mb-1">Product Name</label>
+                    <input type="text" x-model="newProduct.name" required maxlength="60" placeholder="e.g. Mt. Apo Honey Process" class="w-full px-4 py-2.5 rounded-xl border border-cream-200 bg-cream-100 text-xs font-medium">
+                </div>
+                <div>
+                    <label class="text-xs text-cream-800 font-semibold block mb-1">Origin / Category</label>
+                    <input type="text" x-model="newProduct.origin" required maxlength="60" placeholder="e.g. Bansalan, Davao del Sur" class="w-full px-4 py-2.5 rounded-xl border border-cream-200 bg-cream-100 text-xs font-medium">
+                </div>
+                <div>
+                    <label class="text-xs text-cream-800 font-semibold block mb-1">Price (₱)</label>
+                    <input type="number" min="1" max="50000" x-model.number="newProduct.price" required placeholder="550" class="w-full px-4 py-2.5 rounded-xl border border-cream-200 bg-cream-100 text-xs font-medium">
+                </div>
+                <div>
+                    <label class="text-xs text-cream-800 font-semibold block mb-1">Description</label>
+                    <textarea x-model="newProduct.description" required maxlength="250" placeholder="Flavor profiles, aroma, notes..." class="w-full px-4 py-2.5 rounded-xl border border-cream-200 bg-cream-100 text-xs font-medium"></textarea>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-full bg-pastel-brown text-cream-50 font-bold text-xs uppercase tracking-wider hover:bg-pastel-brown/90 transition-all">
+                    Save Product
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- CART SLIDE-OVER (Direct Checkout — No Human Verification Needed) -->
+    <div x-show="cartOpen" x-cloak class="fixed inset-0 z-50 overflow-hidden">
+        <div @click="cartOpen = false" class="absolute inset-0 bg-cream-900/30 backdrop-blur-sm"></div>
+        <div class="absolute inset-y-0 right-0 max-w-full flex pl-10">
+            <div class="w-screen max-w-md bg-cream-50 border-l border-cream-200 p-6 flex flex-col justify-between">
+                <div class="space-y-6">
+                    <div class="flex items-center justify-between pb-4 border-b border-cream-200">
+                        <h3 class="font-serif text-2xl text-cream-900">Your Cart</h3>
+                        <button @click="cartOpen = false" class="text-cream-800 hover:text-cream-900 text-lg font-bold">✕</button>
+                    </div>
+
+                    <div class="space-y-4 max-h-[55vh] overflow-y-auto pr-1">
+                        <template x-for="item in cart" :key="item.id">
+                            <div class="flex items-center justify-between bg-cream-100 p-4 rounded-xl border border-cream-200">
+                                <div class="space-y-1">
+                                    <h4 class="font-serif text-cream-900 font-bold text-sm" x-text="item.name"></h4>
+                                    <span class="text-xs text-pastel-brown font-semibold block" x-text="'₱' + (item.price * item.qty).toLocaleString()"></span>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex items-center bg-cream-50 border border-khaki/30 rounded-full px-2 py-1 gap-2">
+                                        <button @click="updateCartQty(item.id, -1)" class="w-5 h-5 rounded-full bg-cream-200 hover:bg-khaki-light text-cream-900 font-bold text-xs flex items-center justify-center transition-all">-</button>
+                                        <span class="text-xs font-bold text-cream-900 w-4 text-center" x-text="item.qty"></span>
+                                        <button @click="updateCartQty(item.id, 1)" class="w-5 h-5 rounded-full bg-cream-200 hover:bg-khaki-light text-cream-900 font-bold text-xs flex items-center justify-center transition-all">+</button>
+                                    </div>
+                                    <button @click="removeFromCart(item.id)" class="text-red-500 hover:text-red-700 text-xs font-bold p-1" title="Remove item">✕</button>
+                                </div>
+                            </div>
+                        </template>
+                        <template x-if="cart.length === 0">
+                            <p class="text-center text-cream-800 py-12 text-xs">Your shopping cart is empty.</p>
+                        </template>
+                    </div>
+                </div>
+
+                <div class="space-y-4 pt-6 border-t border-cream-200">
+                    <div class="flex items-center justify-between text-base font-serif font-bold">
+                        <span>Total:</span>
+                        <span class="text-pastel-brown" x-text="'₱' + cartTotal.toLocaleString()"></span>
+                    </div>
+                    <button @click="checkout()" :disabled="cart.length === 0" :class="cart.length > 0 ? 'bg-pastel-brown hover:bg-pastel-brown/90 text-cream-50' : 'bg-gray-300 text-gray-500 cursor-not-allowed'" class="w-full py-3.5 rounded-full font-bold text-xs uppercase tracking-wider transition-all shadow-sm">
+                        Checkout Order
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRINTABLE DIGITAL RECEIPT MODAL (Includes SHA-256 Non-Repudiation Signature) -->
+    <div x-show="receiptModalOpen && activeReceipt" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-6">
+        <div @click="receiptModalOpen = false" class="absolute inset-0 bg-cream-900/50 backdrop-blur-sm"></div>
+        <div class="relative bg-cream-50 border border-khaki rounded-3xl p-8 max-w-sm w-full shadow-2xl space-y-5 z-10 text-center font-mono text-xs">
+            
+            <div class="space-y-1 pb-4 border-b border-dashed border-cream-300">
+                <div class="w-10 h-10 rounded-full bg-khaki/20 border border-khaki mx-auto flex items-center justify-center text-pastel-brown font-serif text-lg font-bold mb-2">B</div>
+                <h3 class="font-serif text-xl font-bold text-cream-900">BETTER BEANS CO.</h3>
+                <p class="text-[10px] text-cream-800">32 Kabacan Street, Ecoland, Davao City</p>
+                <p class="text-[10px] text-cream-800">TIN: 482-901-332-000 • Non-VAT Registered</p>
+            </div>
+
+            <div class="text-left space-y-1 text-[11px] pb-3 border-b border-dashed border-cream-300 text-cream-800">
+                <div class="flex justify-between"><span>Receipt No:</span><span class="font-bold text-pastel-brown" x-text="activeReceipt?.id"></span></div>
+                <div class="flex justify-between"><span>Date:</span><span x-text="activeReceipt?.date"></span></div>
+                <div class="flex justify-between"><span>Customer:</span><span class="font-bold" x-text="activeReceipt?.customer"></span></div>
+                <div class="flex justify-between"><span>Pay Method:</span><span>GCash / Store Pickup</span></div>
+                <div class="pt-1 text-[9px] text-pastel-brown break-all">
+                    <span class="font-bold">SHA-256 Signature:</span> <span x-text="activeReceipt?.signature"></span>
+                </div>
+            </div>
+
+            <div class="space-y-2 text-left py-2">
+                <template x-for="item in activeReceipt?.items" :key="item.id">
+                    <div class="flex justify-between text-cream-900">
+                        <span x-text="item.qty + 'x ' + item.name"></span>
+                        <span class="font-bold" x-text="'₱' + (item.price * item.qty).toLocaleString()"></span>
+                    </div>
+                </template>
+            </div>
+
+            <div class="pt-4 border-t border-dashed border-cream-300 space-y-1 text-left text-[11px]">
+                <div class="flex justify-between text-cream-800"><span>Subtotal:</span><span x-text="'₱' + activeReceipt?.subtotal.toLocaleString()"></span></div>
+                <div class="flex justify-between text-cream-800"><span>Inclusive 12% VAT:</span><span x-text="'₱' + Number(activeReceipt?.vat).toFixed(2)"></span></div>
+                <div class="flex justify-between font-serif text-base font-bold text-pastel-brown pt-2"><span>Total Paid:</span><span x-text="'₱' + activeReceipt?.grandTotal.toLocaleString()"></span></div>
+            </div>
+
+            <div class="pt-4 border-t border-dashed border-cream-300 space-y-3">
+                <p class="text-[10px] text-cream-800 italic">"Thank you for supporting smallholder Mindanao farmers in Ecoland!"</p>
+                <button @click="window.print()" class="w-full py-2.5 rounded-full bg-cream-200 text-cream-900 font-bold text-[10px] uppercase tracking-wider hover:bg-khaki-light transition-all">
+                    🖨️ Print Receipt
+                </button>
+                <button @click="receiptModalOpen = false" class="text-[10px] text-pastel-brown hover:underline block mx-auto font-bold">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- AI-SUPPORTED BARISTA CHAT ASSISTANT        -->
+    <!-- ========================================== -->
+    <div x-show="userRole !== 'admin'" class="fixed bottom-6 left-6 z-50">
+        <!-- Chat Window -->
+        <div x-show="chatOpen" x-cloak class="mb-3 w-80 sm:w-96 bg-cream-50 border border-khaki rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+            <div class="bg-pastel-brown text-cream-50 px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-lg">🌱</span>
+                    <div>
+                        <h4 class="font-serif text-sm font-bold leading-tight">Better Beans AI Barista</h4>
+                        <span class="text-[10px] text-cream-200 block">Instant Assistance • Ecoland Roastery</span>
+                    </div>
+                </div>
+                <button @click="chatOpen = false" class="text-cream-100 hover:text-white text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Messages Feed -->
+            <div id="aiChatFeed" class="p-4 space-y-3 max-h-72 overflow-y-auto text-xs bg-cream-100/70">
+                <template x-for="msg in chatMessages" :key="msg.id">
+                    <div :class="msg.sender === 'user' ? 'flex justify-end' : 'flex justify-start'">
+                        <div :class="msg.sender === 'user' ? 'bg-pastel-brown text-cream-50 rounded-2xl rounded-br-sm' : 'bg-cream-50 border border-cream-200 text-cream-900 rounded-2xl rounded-bl-sm'"
+                             class="px-3.5 py-2.5 max-w-[85%] leading-relaxed shadow-xs">
+                            <p x-text="msg.text"></p>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Quick Question Chips -->
+            <div class="px-3 py-2 bg-cream-50 border-t border-cream-200 flex flex-wrap gap-1.5">
+                <button type="button" @click="sendQuickChat('Recommend a single-origin bean')" class="text-[10px] px-2.5 py-1 rounded-full bg-cream-200 hover:bg-khaki-light text-cream-900 font-semibold transition-all">Recommend beans</button>
+                <button type="button" @click="sendQuickChat('Best iced drink?')" class="text-[10px] px-2.5 py-1 rounded-full bg-cream-200 hover:bg-khaki-light text-cream-900 font-semibold transition-all">Best iced drink</button>
+                <button type="button" @click="sendQuickChat('Store hours & location')" class="text-[10px] px-2.5 py-1 rounded-full bg-cream-200 hover:bg-khaki-light text-cream-900 font-semibold transition-all">Hours & location</button>
+            </div>
+
+            <!-- Chat Input -->
+            <form @submit.prevent="sendChatMessage()" class="p-3 bg-cream-50 border-t border-cream-200 flex items-center gap-2">
+                <input type="text" x-model="chatInput" placeholder="Ask about beans, drinks, delivery..." maxlength="150" class="flex-1 px-3.5 py-2 rounded-full border border-cream-200 bg-cream-100 text-xs focus:outline-none focus:border-khaki">
+                <button type="submit" class="px-4 py-2 rounded-full bg-pastel-brown text-cream-50 font-bold text-xs hover:bg-pastel-brown/90 transition-all">Send</button>
+            </form>
+        </div>
+
+        <!-- Floating Chat Trigger Pill -->
+        <button @click="chatOpen = !chatOpen" type="button" class="px-4 py-2.5 rounded-full bg-pastel-brown text-cream-50 text-xs font-semibold shadow-2xl border border-khaki/40 flex items-center gap-2 hover:bg-pastel-brown/90 transition-all cursor-pointer">
+            <span>💬</span>
+            <span>Ask Barista AI</span>
+        </button>
+    </div>
+
+    <!-- Application Script -->
+    <script src="app.js"></script>
+
+    <!-- ========================================== -->
+    <!-- AMBIANCE AUDIO PLAYER & TOGGLE BUTTON      -->
+    <!-- ========================================== -->
+    <div class="hidden">
+        <iframe id="youtubeAmbiance" 
+                width="200" 
+                height="100" 
+                src="https://www.youtube.com/embed/MYPVQccHhAQ?enablejsapi=1&autoplay=0&loop=1&playlist=MYPVQccHhAQ" 
+                allow="autoplay">
+        </iframe>
+    </div>
+
+    <button onclick="toggleYouTubeAmbiance()" 
+            id="musicBtn"
+            type="button"
+            class="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-full bg-stone-900/90 text-cream-100 text-xs font-medium backdrop-blur-md border border-cream-200/20 shadow-2xl flex items-center gap-2 hover:bg-stone-800 transition-all cursor-pointer">
+        <span class="animate-pulse">☕</span>
+        <span id="musicText">Play Cafe Ambiance</span>
+    </button>
+
+    <script>
+    let isPlaying = false;
+    function toggleYouTubeAmbiance() {
+        const iframe = document.getElementById('youtubeAmbiance');
+        const text = document.getElementById('musicText');
+        const btn = document.getElementById('musicBtn');
+
+        const command = isPlaying ? '{"event":"command","func":"pauseVideo","args":""}' : '{"event":"command","func":"playVideo","args":""}';
+        iframe.contentWindow.postMessage(command, '*');
+
+        if (isPlaying) {
+            text.innerText = 'Play Cafe Ambiance';
+            btn.classList.remove('border-khaki', 'text-cream-50');
+            isPlaying = false;
+        } else {
+            text.innerText = 'Pause Cafe Ambiance';
+            btn.classList.add('border-khaki', 'text-cream-50');
+            isPlaying = true;
+        }
+    }
+    </script>
+
+</body>
+</html>
